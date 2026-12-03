@@ -14,7 +14,6 @@ The Steam Deck runs SteamOS, an x86_64 Linux. The app already ships a Linux desk
 
 - The phone's files and bundle stay byte for byte as on `main` (`docs/architecture.md`, Screens; `scripts/checks/phone-files.test.ts`). All Deck work goes in `desktop/`, in `.canvaskit` variants, or in web-only files.
 - The app id, name and profile folder never change after a release (`desktop/identity.ts`).
-- The update check and the README point at the upstream repository (`desktop/policy.ts` and `src/ui/update/offer.ts`, `LATEST_RELEASE_URL`).
 
 ## Risks and unknowns
 
@@ -70,7 +69,7 @@ No app code. Size: small. Steam turns the Deck's controls into the keys and the 
 | R2, L2 | Left click, right click | Pick a table card. Open its preview. |
 | Touchscreen | As is | Taps, long presses and drags. |
 
-- Write the table as a doc page with the steps to add the AppImage to Steam and set the layout.
+- Add a Steam Deck section to `guide/install.md`, beside Windows, macOS and Linux: the steps to add the AppImage to Steam, and this table as the layout to set.
 - If phase 0 shows that touch and the trackpad reach every target, this phase and phase 1 are a full port.
 
 ## Phase 3: native gamepad support
@@ -86,4 +85,5 @@ Web-only files. Size: large. Do it only if phase 2 is not good enough in use.
 ## Phase 4: release for the Deck
 
 - Use the Linux AppImage that `.github/workflows/release.yml` already builds. No new target is needed unless phase 0 shows the AppImage fails.
-- Decide the fork's identity before its first release: keep upstream's app id and release URLs, or change both. Upstream's app id makes this build share the profile folder with an upstream install. Upstream's release URL makes the update check offer upstream's release.
+- Keep the app id, the name, the profile folder and the update check as they are (`desktop/identity.ts`, `desktop/policy.ts`). A Deck player gets the same build, saves and update offers as every Linux player.
+- Name the Steam Deck in the README's download list, beside the Linux AppImage, with a link to the Steam Deck section of `guide/install.md`.
