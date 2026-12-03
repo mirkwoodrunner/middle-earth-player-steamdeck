@@ -1,0 +1,89 @@
+# Plan: Steam Deck
+
+The Steam Deck runs SteamOS, an x86_64 Linux. The app already ships a Linux desktop build (an AppImage and a `.deb`, `docs/architecture.md`, Desktop), and the web and desktop builds already have full keyboard play for the dock and the hand (`docs/design-system-table.md`, Pointer and keys). So this plan is a fit of input, window and packaging to the Deck. It is not a rewrite.
+
+## What the Deck needs that the desktop build lacks
+
+- **Game Mode.** Steam runs a non-Steam game inside gamescope (a compositor that forces one full-screen window at 1280 x 800). The Electron menu bar, the window frame and the remembered window bounds (`desktop/bounds.ts`) have no use there.
+- **No keyboard or mouse.** The input is a gamepad, two trackpads and a touchscreen. Text needs the Steam on-screen keyboard (Steam + X).
+- **Table targets.** The canvas takes no keyboard focus. The keys reach the dock and the hand, but a pick of an enemy, an ally or a location needs a pointer, a touch, or Table as a list.
+- **Hover.** The hand rises on a mouse hover (`hand-gestures.canvaskit.ts`). A trackpad-as-mouse gives that. A touch does not.
+- **Read-only system.** SteamOS's root file system is read-only, so the `.deb` cannot install. The AppImage is the build to use.
+
+## Constraints
+
+- The phone's files and bundle stay byte for byte as on `main` (`docs/architecture.md`, Screens; `scripts/checks/phone-files.test.ts`). All Deck work goes in `desktop/`, in `.canvaskit` variants, or in web-only files.
+- The app id, name and profile folder never change after a release (`desktop/identity.ts`).
+- The update check and the README point at the upstream repository (`desktop/policy.ts` and `src/ui/update/offer.ts`, `LATEST_RELEASE_URL`).
+
+## Risks and unknowns
+
+Each one is settled only on a real Deck. A cloud session has none.
+
+- **Electron under gamescope.** Chromium apps in Game Mode have reports of a black window, a wrong scale or no GPU acceleration. A fix, if one is needed, is a launch switch (for example `--ozone-platform=x11`). Not known until tested.
+- **Chromium sandbox in the AppImage.** It needs unprivileged user namespaces or a setuid helper. If SteamOS refuses both, the app does not start.
+- **Touch under gamescope.** Steam can send the touchscreen as touch or as a mouse. The app treats the two differently (hover, right click, drag). Not known which the app receives.
+- **Speed.** The table draws with CanvasKit (Skia as WebAssembly) at 1280 x 800, with about a gigabyte of card pictures. Not measured on the Deck's APU.
+- **Exit.** Steam's Exit Game ends the process. The save is written on every accepted intent, so loss should be nil, but the OPFS write under a hard kill is not tested.
+- **Steam Input layouts for a non-Steam game.** How a layout is shared for a non-Steam shortcut is not confirmed. A written mapping table is the fallback.
+
+## Phase 0: test the current build on a Deck
+
+No code. This decides the size of phases 1 to 3.
+
+1. In Desktop Mode, download the Linux AppImage, make it executable, and run it. Note any start failure.
+2. Add it to Steam as a non-Steam game and start it in Game Mode.
+3. Check and note each of these.
+   - The window shows, fills the screen and is sharp.
+   - The table draws, and the frame rate is smooth while the hand scrubs.
+   - A touch on a card picks it. A long press opens the preview. A drag from the hand plays a card.
+   - The right trackpad moves a pointer, and the hand rises under it.
+   - Steam + X opens the keyboard over the deck name and the card search fields.
+   - Music plays. The Deck's sleep and wake keep the game.
+   - Exit Game, then a new start, finds the save at the last move.
+4. Write the results in this file, under each phase they change.
+
+## Phase 1: the shell in Game Mode
+
+Only `desktop/`. Size: small.
+
+- Find Game Mode at start (the environment Steam sets, `SteamDeck` or `SteamOS`, and gamescope's; confirm the names in phase 0).
+- In Game Mode, open full screen, hide the menu bar, skip the saved window bounds, and add the launch switches phase 0 found necessary.
+- Put the decision in a pure, tested module beside `desktop/bounds.ts`, so the rest of `main.ts` stays as it is.
+- Run `pnpm desktop smoke` at 1280 x 800.
+
+## Phase 2: play with the Deck's controls through Steam Input
+
+No app code. Size: small. Steam turns the Deck's controls into the keys and the pointer the app already reads.
+
+| Control | Sends | Does at the table |
+| --- | --- | --- |
+| A | Enter | Plays or picks the raised card. Confirms its sheet. |
+| B | Escape | Back. Lowers the hand. |
+| X | Space | The dock's primary (Pass, Continue). |
+| Y | ? | The list of keys. |
+| D-pad left and right | Left, Right | Raises the hand and moves along it. |
+| D-pad up and down | Up, Down | Shows the raised card large. Lowers the hand. |
+| L1 | Z | Undo. |
+| Back buttons, or a radial menu | 1 to 9 | The dock's other answers. |
+| Right trackpad | Mouse | The pointer, with hover. |
+| R2, L2 | Left click, right click | Pick a table card. Open its preview. |
+| Touchscreen | As is | Taps, long presses and drags. |
+
+- Write the table as a doc page with the steps to add the AppImage to Steam and set the layout.
+- If phase 0 shows that touch and the trackpad reach every target, this phase and phase 1 are a full port.
+
+## Phase 3: native gamepad support
+
+Web-only files. Size: large. Do it only if phase 2 is not good enough in use.
+
+- **Buttons to keys.** A web-only module reads the Gamepad API and sends each button as the `TableKey` it maps to (`src/ui/web/table-shortcuts.ts`), through the same route the keys use (`table-keys.ts`). No second path for an action.
+- **Button labels.** The dock's key labels (`dock/web/dock-keys.tsx`) show the pad's buttons (A, X) in place of Space and Enter while the pad is the last input.
+- **Menus and lists.** The D-pad moves the focus between controls on every screen that is not the table. The focus ring is already drawn for keyboard focus.
+- **Table targets.** The bumpers step through the cards the open moment can pick (the sheet in `src/play/choice/sheets.ts` already lists them), with a mark drawn on the canvas, and A picks. This is the one new design. It goes through the `designer` and `ux` agents and the design docs first.
+- **Tests.** Pure tests for the button map and the target order. `pnpm browser shot` at 1280 x 800 for each changed screen.
+
+## Phase 4: release for the Deck
+
+- Use the Linux AppImage that `.github/workflows/release.yml` already builds. No new target is needed unless phase 0 shows the AppImage fails.
+- Decide the fork's identity before its first release: keep upstream's app id and release URLs, or change both. Upstream's app id makes this build share the profile folder with an upstream install. Upstream's release URL makes the update check offer upstream's release.
