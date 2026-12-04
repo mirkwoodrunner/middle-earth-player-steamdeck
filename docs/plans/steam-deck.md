@@ -30,17 +30,46 @@ Each one is settled only on a real Deck. A cloud session has none.
 
 No code. This decides the size of phases 1 to 3.
 
-1. In Desktop Mode, download the Linux AppImage, make it executable, and run it. Note any start failure.
-2. Add it to Steam as a non-Steam game and start it in Game Mode.
-3. Check and note each of these.
-   - The window shows, fills the screen and is sharp.
-   - The table draws, and the frame rate is smooth while the hand scrubs.
-   - A touch on a card picks it. A long press opens the preview. A drag from the hand plays a card.
-   - The right trackpad moves a pointer, and the hand rises under it.
-   - Steam + X opens the keyboard over the deck name and the card search fields.
-   - Music plays. The Deck's sleep and wake keep the game.
-   - Exit Game, then a new start, finds the save at the last move.
-4. Write the results in this file, under each phase they change.
+### What the test needs
+
+- A Steam Deck (LCD or OLED) with SteamOS updated.
+- Wi-Fi to download the app. The game plays offline after that.
+- Several gigabytes of free space. The download holds about a gigabyte of card pictures.
+- A USB-C hub with a keyboard and a mouse. Optional, but Desktop Mode is easier with them.
+
+### Install in Desktop Mode
+
+1. Press the Steam button, then Power, then Switch to Desktop.
+2. In Firefox, download https://github.com/j-jmnz/middle-earth-player/releases/latest/download/middle-earth-player-linux-x64.AppImage
+3. In the file manager, right-click the file, then Properties, then Permissions, and tick "Is executable".
+4. Open Konsole in the download folder and run `./middle-earth-player-linux-x64.AppImage`. Konsole shows any error text. Copy all of it if the app fails to start.
+5. Play a few moves to make a save, then close the app.
+
+### Add to Game Mode
+
+1. Open Steam in Desktop Mode. Choose Games, then Add a Non-Steam Game to My Library, then Browse. Set the file type to all files and pick the AppImage.
+2. In the game's Properties, set the launch options to `%command% > ~/me-log.txt 2>&1`. This should write the app's error output to `me-log.txt` in the home folder, which matters most if the screen stays black.
+3. Use the Return to Gaming Mode icon on the desktop, and start the game from the library.
+
+### What to check
+
+- The window shows, fills the screen and is sharp.
+- The table draws, and the frame rate is smooth while the hand scrubs. To see the frame rate, open Quick Access (the "..." button), then the battery icon, and set the Performance Overlay to level 1.
+- A touch on a card picks it. A long press opens the preview. A drag from the hand plays a card. Note the touchscreen setting in the game's Steam Input controller settings, since touch depends on it.
+- The right trackpad moves a pointer, and the hand rises under it.
+- Steam + X opens the keyboard over the deck name and the card search fields.
+- Music plays. The Deck's sleep and wake keep the game.
+- Exit Game, then a new start, finds the save at the last move.
+
+### Errors to copy word for word
+
+- A message with "FUSE" in it: the AppImage could not mount itself.
+- A message with "SUID sandbox" in it: the Chromium sandbox risk above.
+- A black or blank screen in Game Mode: read `~/me-log.txt` after.
+
+### Results
+
+Post the results as a comment on the Steam Deck issue in the original repository, in the form of the "Test results on a Deck" list in `docs/plans/steam-deck-issue.md`. Write them in this file too, under each phase they change.
 
 ## Phase 1: the shell in Game Mode
 
